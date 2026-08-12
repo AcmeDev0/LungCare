@@ -1,0 +1,220 @@
+{
+  "model": "EfficientNet-B4",
+  "modality": "ct",
+  "device": "cpu",
+  "dataset": {
+    "path": "C:\\FAMO\\LungCare\\data\\ct\\val",
+    "samples": 219,
+    "class_mapping": {
+      "benign": 0,
+      "malignant": 1,
+      "normal": 2
+    },
+    "class_counts": {
+      "benign": 24,
+      "malignant": 112,
+      "normal": 83
+    }
+  },
+  "overall": {
+    "accuracy": 0.8858447488584474,
+    "macro_f1": 0.7480817140009965,
+    "weighted_f1": 0.8722471350274041,
+    "roc_auc_ovr": 0.9627983895513883,
+    "average_precision_macro": 0.84421132697648
+  },
+  "per_class": {
+    "benign": {
+      "precision": 0.6363636363636364,
+      "recall": 0.2916666666666667,
+      "f1-score": 0.4,
+      "support": 24.0
+    },
+    "malignant": {
+      "precision": 0.9819819819819819,
+      "recall": 0.9732142857142857,
+      "f1-score": 0.9775784753363229,
+      "support": 112.0
+    },
+    "normal": {
+      "precision": 0.8041237113402062,
+      "recall": 0.9397590361445783,
+      "f1-score": 0.8666666666666667,
+      "support": 83.0
+    },
+    "accuracy": 0.8858447488584474,
+    "macro avg": {
+      "precision": 0.8074897765619417,
+      "recall": 0.7348799961751769,
+      "f1-score": 0.7480817140009965,
+      "support": 219.0
+    },
+    "weighted avg": {
+      "precision": 0.8766985264655085,
+      "recall": 0.8858447488584474,
+      "f1-score": 0.8722471350274041,
+      "support": 219.0
+    }
+  },
+  "malignant": {
+    "sensitivity_recall": 0.9732142857142857,
+    "specificity": 0.9813084112149533,
+    "precision": 0.9819819819819819,
+    "f1": 0.9775784753363229
+  },
+  "confusion_matrix": [
+    [
+      7,
+      1,
+      16
+    ],
+    [
+      0,
+      109,
+      3
+    ],
+    [
+      4,
+      1,
+      78
+    ]
+  ],
+  "threshold_analysis": [
+    {
+      "threshold": 0.1,
+      "sensitivity": 1.0,
+      "specificity": 0.8692,
+      "precision": 0.8889,
+      "f1": 0.9412,
+      "youden_j": 0.8692
+    },
+    {
+      "threshold": 0.15,
+      "sensitivity": 1.0,
+      "specificity": 0.9439,
+      "precision": 0.9492,
+      "f1": 0.9739,
+      "youden_j": 0.9439
+    },
+    {
+      "threshold": 0.2,
+      "sensitivity": 0.9911,
+      "specificity": 0.9533,
+      "precision": 0.9569,
+      "f1": 0.9737,
+      "youden_j": 0.9443
+    },
+    {
+      "threshold": 0.25,
+      "sensitivity": 0.9911,
+      "specificity": 0.9626,
+      "precision": 0.9652,
+      "f1": 0.978,
+      "youden_j": 0.9537
+    },
+    {
+      "threshold": 0.3,
+      "sensitivity": 0.9911,
+      "specificity": 0.9813,
+      "precision": 0.9823,
+      "f1": 0.9867,
+      "youden_j": 0.9724
+    },
+    {
+      "threshold": 0.35,
+      "sensitivity": 0.9732,
+      "specificity": 0.9813,
+      "precision": 0.982,
+      "f1": 0.9776,
+      "youden_j": 0.9545
+    },
+    {
+      "threshold": 0.4,
+      "sensitivity": 0.9732,
+      "specificity": 0.9813,
+      "precision": 0.982,
+      "f1": 0.9776,
+      "youden_j": 0.9545
+    },
+    {
+      "threshold": 0.45,
+      "sensitivity": 0.9732,
+      "specificity": 0.9813,
+      "precision": 0.982,
+      "f1": 0.9776,
+      "youden_j": 0.9545
+    },
+    {
+      "threshold": 0.5,
+      "sensitivity": 0.9643,
+      "specificity": 0.9813,
+      "precision": 0.9818,
+      "f1": 0.973,
+      "youden_j": 0.9456
+    },
+    {
+      "threshold": 0.55,
+      "sensitivity": 0.9643,
+      "specificity": 1.0,
+      "precision": 1.0,
+      "f1": 0.9818,
+      "youden_j": 0.9643
+    },
+    {
+      "threshold": 0.6,
+      "sensitivity": 0.9643,
+      "specificity": 1.0,
+      "precision": 1.0,
+      "f1": 0.9818,
+      "youden_j": 0.9643
+    },
+    {
+      "threshold": 0.65,
+      "sensitivity": 0.9375,
+      "specificity": 1.0,
+      "precision": 1.0,
+      "f1": 0.9677,
+      "youden_j": 0.9375
+    },
+    {
+      "threshold": 0.7,
+      "sensitivity": 0.9375,
+      "specificity": 1.0,
+      "precision": 1.0,
+      "f1": 0.9677,
+      "youden_j": 0.9375
+    },
+    {
+      "threshold": 0.75,
+      "sensitivity": 0.9196,
+      "specificity": 1.0,
+      "precision": 1.0,
+      "f1": 0.9581,
+      "youden_j": 0.9196
+    },
+    {
+      "threshold": 0.8,
+      "sensitivity": 0.8661,
+      "specificity": 1.0,
+      "precision": 1.0,
+      "f1": 0.9282,
+      "youden_j": 0.8661
+    },
+    {
+      "threshold": 0.85,
+      "sensitivity": 0.8036,
+      "specificity": 1.0,
+      "precision": 1.0,
+      "f1": 0.8911,
+      "youden_j": 0.8036
+    },
+    {
+      "threshold": 0.9,
+      "sensitivity": 0.6875,
+      "specificity": 1.0,
+      "precision": 1.0,
+      "f1": 0.8148,
+      "youden_j": 0.6875
+    }
+  ]
+}

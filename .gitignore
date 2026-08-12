@@ -1,0 +1,70 @@
+# ============================================================
+# Lung Cancer Detector — .gitignore
+# ============================================================
+
+# ── Python ───────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ── Virtual Environments ────────────────────────────────
+.venv/
+venv/
+env/
+conda-env/
+*.egg-info/
+
+# ── Data (NEVER commit patient/clinical imaging data) ─────
+data/
+*.dcm
+*.nii
+*.nii.gz
+
+# ── Model Artifacts (large binary files) ───────────────────
+models/checkpoints/
+models/export/*.pth
+models/export/*.onnx
+*.pth
+*.onnx
+*.ckpt
+*.h5
+
+# Keep metrics (small JSON/PNG) but ignore large logs
+models/metrics/*.png
+training.log
+*.log
+
+# ── Environment / Secrets ───────────────────────────────────
+.env
+.env.*
+*.pem
+*.key
+secrets.yaml
+
+# ── OS / Editor ──────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.swp
+
+# ── Jupyter ──────────────────────────────────────────────
+.ipynb_checkpoints/
+
+# ── Frontend (if React added later) ─────────────────────
+frontend/node_modules/
+frontend/build/
+frontend/dist/
+
+# ── Docker ───────────────────────────────────────────────
+*.tar
+# IDE
+.vscode/
+.idea/
+
+# Jupyter
+.ipynb_checkpoints/
+# Temporary
+*.tmp
+*.temp

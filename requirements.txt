@@ -1,0 +1,37 @@
+# ============================================================
+# Lung Cancer Detector — Python Dependencies
+# ============================================================
+
+# Deep Learning
+torch>=2.1.0
+torchvision>=0.16.0
+timm>=0.9.0                  # Optional: alternative backbone zoo
+
+# API Server
+fastapi>=0.109.0
+uvicorn[standard]>=0.27.0
+python-multipart>=0.0.9      # File uploads in FastAPI
+
+# Data Processing
+numpy>=1.26.0
+Pillow>=10.2.0
+pydicom>=2.4.0               # DICOM support
+
+# ML Utilities
+scikit-learn>=1.4.0
+matplotlib>=3.8.0
+seaborn>=0.13.0
+
+# ONNX Export (deployment)
+onnx>=1.15.0
+onnxruntime>=1.17.0          # CPU inference without PyTorch
+
+# Data Validation
+pydantic>=2.6.0
+
+# Optional: Explainability (Grad-CAM)
+grad-cam>=1.4.8
+
+# Optional: Experiment Tracking
+# mlflow>=2.10.0
+# wandb>=0.16.0
