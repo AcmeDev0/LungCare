@@ -2,6 +2,17 @@
 # Lung Cancer Detector — .gitignore
 # ============================================================
 
+
+# Raw datasets
+raw_data/
+data/
+
+# Medical images in datasets
+*.dcm
+*.jpg
+*.jpeg
+
+
 # ── Python ───────────────────────────────────────────────
 __pycache__/
 *.py[cod]

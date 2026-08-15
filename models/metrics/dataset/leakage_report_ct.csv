@@ -1,0 +1,15 @@
+sha256,label_status,train_label,train_path,val_label,val_path
+6a3b6f89b45adabb27092e115da650d8129dd694c12dd39de097851007eafc32,same_label,benign,data\ct\train\benign\Bengin case (10).jpg,benign,data\ct\val\benign\Bengin case (9).jpg
+3d46a09ecb2a0c01f6b8c686ffe7e6903efbac862a7f2e2910feccb78ac9c2f8,same_label,benign,data\ct\train\benign\Bengin case (112).jpg,benign,data\ct\val\benign\Bengin case (113).jpg
+63fa6f84f4eef5cb8735173085e4d93de8c5dd0f50bef1cd12a19f7daf05a5de,same_label,benign,data\ct\train\benign\Bengin case (17).jpg,benign,data\ct\val\benign\Bengin case (18).jpg
+eb89fdae0fb6226ffb811e6e217ba5c0de12aed7514783a90e024b8408ddd745,same_label,benign,data\ct\train\benign\Bengin case (63).jpg,benign,data\ct\val\benign\Bengin case (62).jpg
+92cff4e1e992f3f10b7fd8ad0da4d500256d74d1f9a954e1f094a3d8c563d350,same_label,benign,data\ct\train\benign\Bengin case (64).jpg,benign,data\ct\val\benign\Bengin case (65).jpg
+44582e01fc46e49a2a0b8aa853f874364d49b79a7dd634ff376d56974035e890,same_label,benign,data\ct\train\benign\Bengin case (95).jpg,benign,data\ct\val\benign\Bengin case (94).jpg
+0b47c8eb8e2ccc31947180c922786834c9be69da3400e77991e128b7581654d9,same_label,malignant,data\ct\train\malignant\Malignant case (15).jpg,malignant,data\ct\val\malignant\Malignant case (152).jpg
+f4e0182a273328a241da40a123a2c7deb21a1f7953f8bf35cfe70c1c8bb3d521,same_label,malignant,data\ct\train\malignant\Malignant case (155).jpg,malignant,data\ct\val\malignant\Malignant case (8).jpg
+c4ae5cf241f5600a098ef89780c3dba182532abb7c1a90461ae01fdbf4efae70,same_label,malignant,data\ct\train\malignant\Malignant case (3).jpg,malignant,data\ct\val\malignant\Malignant case (60).jpg
+c44981f06cf3e3147ea168da1f0948c3419e5d4a0c3dcdfcc33d99062d8a9977,same_label,normal,data\ct\train\normal\Normal case (145).jpg,normal,data\ct\val\normal\Normal case (415).jpg
+07b647a97ad0251aac3c0326e05b292484388e82d46552925b133c73b5f5d7f2,same_label,normal,data\ct\train\normal\Normal case (331).jpg,normal,data\ct\val\normal\Normal case (411).jpg
+dc10c4948bb09cba2b8cc5ea8235c0b369a2605b911e80df738a07d04fb3c3da,same_label,normal,data\ct\train\normal\Normal case (409).jpg,normal,data\ct\val\normal\Normal case (375).jpg
+d06a1661b432425dccd1aa286bea4052fcb3fc58c61bd891d01185d721dc6afa,same_label,normal,data\ct\train\normal\Normal case (410).jpg,normal,data\ct\val\normal\Normal case (341).jpg
+2356961bdd90d30f1930c455fbab0bf044b3ade05f105286b3543f7321bfa38d,same_label,normal,data\ct\train\normal\Normal case (414).jpg,normal,data\ct\val\normal\Normal case (134).jpg
