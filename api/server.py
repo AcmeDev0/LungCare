@@ -39,10 +39,11 @@ from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field
 from torchvision import models, transforms
 
+from fastapi.responses import StreamingResponse
+
 from api.gradcam import (
     GradCAM,
     create_overlay,
-    image_to_base64,
 )
 
 
@@ -411,39 +412,6 @@ class ModelInfo(BaseModel):
     clinical_status: str
 
 
-class ExplanationResult(BaseModel):
-
-    prediction: str
-
-    confidence: float
-
-    probabilities: Dict[str, float]
-
-    explained_class: str
-
-    review_flag: str
-
-    recommendation: str
-
-    heatmap_png_base64: str = Field(
-        ...,
-        description=(
-            "PNG Grad-CAM overlay encoded as a base64 string. "
-            "The frontend can display it using a data:image/png;base64 URI."
-        ),
-    )
-
-    modality: str
-
-    inference_time_ms: float
-
-    disclaimer: str = (
-        "Grad-CAM is an interpretability aid only. Highlighted regions do not "
-        "prove that pathology is present and must not be interpreted as lesion "
-        "segmentation or localization ground truth."
-    )
-
-
 # -------------------------------------------------------------------------
 # Review flag
 # -------------------------------------------------------------------------
@@ -748,19 +716,14 @@ async def predict(
 
 @app.post(
     "/explain",
-    response_model=ExplanationResult,
     tags=["Explainability"],
 )
 async def explain(
     file: UploadFile = File(
         ...,
-        description=(
-            "Lung CT image for V2 prediction and Grad-CAM explanation: "
-            "PNG/JPEG/TIFF/DICOM"
-        ),
+        description="CT image for Grad-CAM explanation",
     ),
 ):
-
     model = load_model()
 
     file_bytes = await file.read()
@@ -774,10 +737,8 @@ async def explain(
     if len(file_bytes) > MAX_FILE_SIZE:
         raise HTTPException(
             status_code=413,
-            detail="File too large (maximum 50 MB).",
+            detail="File too large.",
         )
-
-    start = time.perf_counter()
 
     filename = (file.filename or "").lower()
 
@@ -785,90 +746,80 @@ async def explain(
         if filename.endswith(".dcm"):
             image = load_dicom_as_pil(file_bytes)
         else:
-            image = Image.open(io.BytesIO(file_bytes))
-            image.load()
-            image = image.convert("RGB")
+            image = Image.open(
+                io.BytesIO(file_bytes)
+            ).convert("RGB")
 
     except HTTPException:
         raise
 
-    except (UnidentifiedImageError, OSError):
+    except Exception as exc:
         raise HTTPException(
             status_code=422,
-            detail="Unsupported or invalid image file.",
+            detail=f"Could not read image: {exc}",
         )
 
-    try:
-        tensor = preprocess_image(image)
+    tensor = preprocess_image(image)
 
-        # First reproduce the normal V2 prediction exactly.
-        with torch.inference_mode():
-            logits = model(tensor)
-            probabilities = F.softmax(logits, dim=1)[0]
+    # Prediction
+    with torch.inference_mode():
+        logits = model(tensor)
 
-        predicted_idx = int(probabilities.argmax().item())
-        prediction = CLASS_NAMES[predicted_idx]
-        confidence = float(probabilities[predicted_idx].item())
+        probabilities = F.softmax(
+            logits,
+            dim=1,
+        )[0]
 
-        probability_dict = {
-            class_name: round(float(probabilities[i].item()), 4)
-            for i, class_name in enumerate(CLASS_NAMES)
-        }
-
-        review_flag, recommendation = get_review_flag(prediction)
-
-        # EfficientNet-B4 final convolutional feature stage.
-        target_layer = model.features[-1]
-
-        gradcam = GradCAM(
-            model=model,
-            target_layer=target_layer,
-        )
-
-        try:
-            heatmap = gradcam.generate(
-                tensor,
-                predicted_idx,
-            )
-        finally:
-            gradcam.close()
-
-        overlay = create_overlay(
-            image,
-            heatmap,
-        )
-
-        encoded_heatmap = image_to_base64(overlay)
-
-    except HTTPException:
-        raise
-
-    except Exception:
-        logger.exception("Grad-CAM explanation failed")
-        raise HTTPException(
-            status_code=500,
-            detail="Prediction or Grad-CAM explanation failed.",
-        )
-
-    elapsed_ms = (time.perf_counter() - start) * 1000
-
-    logger.info(
-        "Explain prediction=%s score=%.4f time=%.1fms",
-        prediction,
-        confidence,
-        elapsed_ms,
+    predicted_idx = int(
+        probabilities.argmax().item()
     )
 
-    return ExplanationResult(
-        prediction=prediction,
-        confidence=round(confidence, 4),
-        probabilities=probability_dict,
-        explained_class=prediction,
-        review_flag=review_flag,
-        recommendation=recommendation,
-        heatmap_png_base64=encoded_heatmap,
-        modality="ct",
-        inference_time_ms=round(elapsed_ms, 2),
+    prediction = CLASS_NAMES[predicted_idx]
+
+    confidence = float(
+        probabilities[predicted_idx].item()
+    )
+
+    # Grad-CAM
+    target_layer = model.features[-1]
+
+    gradcam = GradCAM(
+        model=model,
+        target_layer=target_layer,
+    )
+
+    try:
+        heatmap = gradcam.generate(
+            tensor,
+            predicted_idx,
+        )
+    finally:
+        gradcam.close()
+
+    overlay = create_overlay(
+        image,
+        heatmap,
+    )
+
+    buffer = io.BytesIO()
+
+    overlay.save(
+        buffer,
+        format="PNG",
+    )
+
+    buffer.seek(0)
+
+    return StreamingResponse(
+        buffer,
+        media_type="image/png",
+        headers={
+            "X-Prediction": prediction,
+            "X-Confidence": f"{confidence:.4f}",
+            "X-Benign-Probability": f"{probabilities[0].item():.4f}",
+            "X-Malignant-Probability": f"{probabilities[1].item():.4f}",
+            "X-Normal-Probability": f"{probabilities[2].item():.4f}",
+        },
     )
 
 
