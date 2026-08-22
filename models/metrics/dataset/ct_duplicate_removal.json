@@ -1,0 +1,124 @@
+{
+  "source": "C:\\FAMO\\LungCare\\data\\ct",
+  "output": "C:\\FAMO\\LungCare\\data_clean\\ct",
+  "duplicate_pairs_detected": 29,
+  "files_removed": 29,
+  "removed_files": [
+    {
+      "kept": "C:\\FAMO\\LungCare\\data\\ct\\train\\benign\\Bengin case (104).jpg",
+      "removed": "C:\\FAMO\\LungCare\\data\\ct\\train\\benign\\Bengin case (105).jpg"
+    },
+    {
+      "kept": "C:\\FAMO\\LungCare\\data\\ct\\train\\benign\\Bengin case (114).jpg",
+      "removed": "C:\\FAMO\\LungCare\\data\\ct\\train\\benign\\Bengin case (115).jpg"
+    },
+    {
+      "kept": "C:\\FAMO\\LungCare\\data\\ct\\train\\benign\\Bengin case (15).jpg",
+      "removed": "C:\\FAMO\\LungCare\\data\\ct\\train\\benign\\Bengin case (16).jpg"
+    },
+    {
+      "kept": "C:\\FAMO\\LungCare\\data\\ct\\train\\benign\\Bengin case (22).jpg",
+      "removed": "C:\\FAMO\\LungCare\\data\\ct\\train\\benign\\Bengin case (23).jpg"
+    },
+    {
+      "kept": "C:\\FAMO\\LungCare\\data\\ct\\train\\benign\\Bengin case (26).jpg",
+      "removed": "C:\\FAMO\\LungCare\\data\\ct\\train\\benign\\Bengin case (27).jpg"
+    },
+    {
+      "kept": "C:\\FAMO\\LungCare\\data\\ct\\train\\benign\\Bengin case (71).jpg",
+      "removed": "C:\\FAMO\\LungCare\\data\\ct\\train\\benign\\Bengin case (72).jpg"
+    },
+    {
+      "kept": "C:\\FAMO\\LungCare\\data\\ct\\train\\benign\\Bengin case (84).jpg",
+      "removed": "C:\\FAMO\\LungCare\\data\\ct\\train\\benign\\Bengin case (85).jpg"
+    },
+    {
+      "kept": "C:\\FAMO\\LungCare\\data\\ct\\train\\benign\\Bengin case (90).jpg",
+      "removed": "C:\\FAMO\\LungCare\\data\\ct\\train\\benign\\Bengin case (91).jpg"
+    },
+    {
+      "kept": "C:\\FAMO\\LungCare\\data\\ct\\train\\benign\\Bengin case (96).jpg",
+      "removed": "C:\\FAMO\\LungCare\\data\\ct\\train\\benign\\Bengin case (97).jpg"
+    },
+    {
+      "kept": "C:\\FAMO\\LungCare\\data\\ct\\train\\malignant\\Malignant case (10).jpg",
+      "removed": "C:\\FAMO\\LungCare\\data\\ct\\train\\malignant\\Malignant case (138).jpg"
+    },
+    {
+      "kept": "C:\\FAMO\\LungCare\\data\\ct\\train\\malignant\\Malignant case (11).jpg",
+      "removed": "C:\\FAMO\\LungCare\\data\\ct\\train\\malignant\\Malignant case (139).jpg"
+    },
+    {
+      "kept": "C:\\FAMO\\LungCare\\data\\ct\\train\\malignant\\Malignant case (12).jpg",
+      "removed": "C:\\FAMO\\LungCare\\data\\ct\\train\\malignant\\Malignant case (140).jpg"
+    },
+    {
+      "kept": "C:\\FAMO\\LungCare\\data\\ct\\train\\malignant\\Malignant case (13).jpg",
+      "removed": "C:\\FAMO\\LungCare\\data\\ct\\train\\malignant\\Malignant case (141).jpg"
+    },
+    {
+      "kept": "C:\\FAMO\\LungCare\\data\\ct\\train\\malignant\\Malignant case (14).jpg",
+      "removed": "C:\\FAMO\\LungCare\\data\\ct\\train\\malignant\\Malignant case (148).jpg"
+    },
+    {
+      "kept": "C:\\FAMO\\LungCare\\data\\ct\\train\\malignant\\Malignant case (156).jpg",
+      "removed": "C:\\FAMO\\LungCare\\data\\ct\\train\\malignant\\Malignant case (9).jpg"
+    },
+    {
+      "kept": "C:\\FAMO\\LungCare\\data\\ct\\train\\malignant\\Malignant case (4).jpg",
+      "removed": "C:\\FAMO\\LungCare\\data\\ct\\train\\malignant\\Malignant case (62).jpg"
+    },
+    {
+      "kept": "C:\\FAMO\\LungCare\\data\\ct\\train\\malignant\\Malignant case (5).jpg",
+      "removed": "C:\\FAMO\\LungCare\\data\\ct\\train\\malignant\\Malignant case (65).jpg"
+    },
+    {
+      "kept": "C:\\FAMO\\LungCare\\data\\ct\\train\\malignant\\Malignant case (6).jpg",
+      "removed": "C:\\FAMO\\LungCare\\data\\ct\\train\\malignant\\Malignant case (68).jpg"
+    },
+    {
+      "kept": "C:\\FAMO\\LungCare\\data\\ct\\train\\malignant\\Malignant case (7).jpg",
+      "removed": "C:\\FAMO\\LungCare\\data\\ct\\train\\malignant\\Malignant case (71).jpg"
+    },
+    {
+      "kept": "C:\\FAMO\\LungCare\\data\\ct\\train\\normal\\Normal case (11).jpg",
+      "removed": "C:\\FAMO\\LungCare\\data\\ct\\train\\normal\\Normal case (412).jpg"
+    },
+    {
+      "kept": "C:\\FAMO\\LungCare\\data\\ct\\train\\normal\\Normal case (19).jpg",
+      "removed": "C:\\FAMO\\LungCare\\data\\ct\\train\\normal\\Normal case (413).jpg"
+    },
+    {
+      "kept": "C:\\FAMO\\LungCare\\data\\ct\\train\\normal\\Normal case (365).jpg",
+      "removed": "C:\\FAMO\\LungCare\\data\\ct\\train\\normal\\Normal case (407).jpg"
+    },
+    {
+      "kept": "C:\\FAMO\\LungCare\\data\\ct\\train\\normal\\Normal case (368).jpg",
+      "removed": "C:\\FAMO\\LungCare\\data\\ct\\train\\normal\\Normal case (408).jpg"
+    },
+    {
+      "kept": "C:\\FAMO\\LungCare\\data\\ct\\val\\benign\\Bengin case (106).jpg",
+      "removed": "C:\\FAMO\\LungCare\\data\\ct\\val\\benign\\Bengin case (107).jpg"
+    },
+    {
+      "kept": "C:\\FAMO\\LungCare\\data\\ct\\val\\benign\\Bengin case (7).jpg",
+      "removed": "C:\\FAMO\\LungCare\\data\\ct\\val\\benign\\Bengin case (8).jpg"
+    },
+    {
+      "kept": "C:\\FAMO\\LungCare\\data\\ct\\val\\benign\\Bengin case (74).jpg",
+      "removed": "C:\\FAMO\\LungCare\\data\\ct\\val\\benign\\Bengin case (75).jpg"
+    },
+    {
+      "kept": "C:\\FAMO\\LungCare\\data\\ct\\val\\malignant\\Malignant case (2).jpg",
+      "removed": "C:\\FAMO\\LungCare\\data\\ct\\val\\malignant\\Malignant case (73).jpg"
+    },
+    {
+      "kept": "C:\\FAMO\\LungCare\\data\\ct\\val\\normal\\Normal case (149).jpg",
+      "removed": "C:\\FAMO\\LungCare\\data\\ct\\val\\normal\\Normal case (416).jpg"
+    },
+    {
+      "kept": "C:\\FAMO\\LungCare\\data\\ct\\val\\normal\\Normal case (363).jpg",
+      "removed": "C:\\FAMO\\LungCare\\data\\ct\\val\\normal\\Normal case (406).jpg"
+    }
+  ]
+}

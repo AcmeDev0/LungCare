@@ -1,0 +1,67 @@
+{
+  "loss": 0.34669009338384904,
+  "accuracy": 0.8679245283018868,
+  "balanced_accuracy": 0.7972311075569772,
+  "macro_f1": 0.774898482341371,
+  "weighted_f1": 0.8763408480737216,
+  "macro_roc_auc": 0.9510672195134124,
+  "macro_average_precision": 0.8384751642811437,
+  "classification_report": {
+    "benign": {
+      "precision": 0.43478260869565216,
+      "recall": 0.625,
+      "f1-score": 0.5128205128205128,
+      "support": 16.0
+    },
+    "malignant": {
+      "precision": 1.0,
+      "recall": 0.9634146341463414,
+      "f1-score": 0.9813664596273292,
+      "support": 82.0
+    },
+    "normal": {
+      "precision": 0.8596491228070176,
+      "recall": 0.8032786885245902,
+      "f1-score": 0.8305084745762712,
+      "support": 61.0
+    },
+    "accuracy": 0.8679245283018868,
+    "macro avg": {
+      "precision": 0.7648105771675565,
+      "recall": 0.7972311075569772,
+      "f1-score": 0.774898482341371,
+      "support": 159.0
+    },
+    "weighted avg": {
+      "precision": 0.8892774731469087,
+      "recall": 0.8679245283018868,
+      "f1-score": 0.8763408480737216,
+      "support": 159.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      10,
+      0,
+      6
+    ],
+    [
+      1,
+      79,
+      2
+    ],
+    [
+      12,
+      0,
+      49
+    ]
+  ],
+  "malignant": {
+    "sensitivity": 0.9634146341463414,
+    "specificity": 1.0,
+    "tp": 79,
+    "tn": 77,
+    "fp": 0,
+    "fn": 3
+  }
+}

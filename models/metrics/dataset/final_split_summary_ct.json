@@ -1,0 +1,41 @@
+{
+  "project": "LungCare",
+  "modality": "CT",
+  "random_state": 42,
+  "split_strategy": "stratified image-level split",
+  "ratios": {
+    "train": 0.7,
+    "val": 0.15,
+    "test": 0.15
+  },
+  "total_images": 1054,
+  "distribution": {
+    "train": {
+      "total": 737,
+      "classes": {
+        "benign": 71,
+        "malignant": 383,
+        "normal": 283
+      }
+    },
+    "val": {
+      "total": 158,
+      "classes": {
+        "benign": 15,
+        "malignant": 82,
+        "normal": 61
+      }
+    },
+    "test": {
+      "total": 159,
+      "classes": {
+        "benign": 16,
+        "malignant": 82,
+        "normal": 61
+      }
+    }
+  },
+  "exact_duplicate_leakage": false,
+  "patient_level_split": false,
+  "patient_level_note": "Patient identifiers are not currently available. This is an image-level stratified split."
+}

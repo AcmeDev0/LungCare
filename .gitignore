@@ -2,10 +2,19 @@
 # Lung Cancer Detector — .gitignore
 # ============================================================
 
+*.zip
+*.pth
+*.pt
+*.onnx
+*.ckpt
+models/export/
 
 # Raw datasets
-raw_data/
 data/
+data_clean/
+data_final/
+dataset_backups/
+raw_data/
 
 # Medical images in datasets
 *.dcm
