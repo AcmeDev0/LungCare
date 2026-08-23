@@ -21,6 +21,7 @@ Important:
 """
 
 import io
+import json
 import logging
 import time
 from functools import lru_cache
@@ -32,20 +33,17 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import uvicorn
-
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field
 from torchvision import models, transforms
-
-from fastapi.responses import StreamingResponse
 
 from api.gradcam import (
     GradCAM,
     create_overlay,
 )
-
 
 # -------------------------------------------------------------------------
 # Optional DICOM support
@@ -77,16 +75,9 @@ logger = logging.getLogger("lungcare.api")
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
-MODEL_PATH = (
-    PROJECT_ROOT
-    / "models"
-    / "checkpoints"
-    / "lungcare_ct_v2_best.pth"
-)
+MODEL_PATH = PROJECT_ROOT / "models" / "checkpoints" / "lungcare_ct_v2_best.pth"
 
-DEVICE = torch.device(
-    "cuda" if torch.cuda.is_available() else "cpu"
-)
+DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 CLASS_NAMES = [
     "benign",
@@ -103,6 +94,9 @@ CLASS_TO_IDX = {
 IMAGE_SIZE = 224
 MAX_FILE_SIZE = 50 * 1024 * 1024
 
+CALIBRATION_PATH = PROJECT_ROOT / "models" / "calibration" / "ct_v2_temperature.json"
+
+DEFAULT_TEMPERATURE = 1.0
 
 # -------------------------------------------------------------------------
 # API
@@ -135,11 +129,10 @@ app.add_middleware(
 # Model architecture — EXACT match with V2 training
 # -------------------------------------------------------------------------
 
+
 def build_model() -> nn.Module:
 
-    model = models.efficientnet_b4(
-        weights=None
-    )
+    model = models.efficientnet_b4(weights=None)
 
     in_features = model.classifier[1].in_features
 
@@ -159,13 +152,12 @@ def build_model() -> nn.Module:
 # Model loading
 # -------------------------------------------------------------------------
 
+
 @lru_cache(maxsize=1)
 def load_model() -> nn.Module:
 
     if not MODEL_PATH.exists():
-        raise FileNotFoundError(
-            f"V2 checkpoint not found: {MODEL_PATH}"
-        )
+        raise FileNotFoundError(f"V2 checkpoint not found: {MODEL_PATH}")
 
     logger.info(
         "Loading LungCare V2 checkpoint: %s",
@@ -195,15 +187,11 @@ def load_model() -> nn.Module:
                 f"Checkpoint={checkpoint_classes}, API={CLASS_NAMES}"
             )
 
-    checkpoint_mapping = checkpoint.get(
-        "class_to_idx"
-    )
+    checkpoint_mapping = checkpoint.get("class_to_idx")
 
     if checkpoint_mapping is not None:
         if checkpoint_mapping != CLASS_TO_IDX:
-            raise RuntimeError(
-                "Checkpoint class mapping does not match API mapping."
-            )
+            raise RuntimeError("Checkpoint class mapping does not match API mapping.")
 
     model = build_model()
 
@@ -222,6 +210,47 @@ def load_model() -> nn.Module:
 
     return model
 
+@lru_cache(maxsize=1)
+def load_temperature() -> float:
+
+    if not CALIBRATION_PATH.exists():
+        logger.warning(
+            "Calibration file not found. "
+            "Using temperature=1.0"
+        )
+        return DEFAULT_TEMPERATURE
+
+    try:
+        with open(
+            CALIBRATION_PATH,
+            "r",
+            encoding="utf-8",
+        ) as f:
+            calibration = json.load(f)
+
+        temperature = float(
+            calibration["temperature"]
+        )
+
+        if temperature <= 0:
+            raise ValueError(
+                "Temperature must be positive."
+            )
+
+        logger.info(
+            "Calibration temperature loaded: %.4f",
+            temperature,
+        )
+
+        return temperature
+
+    except Exception:
+        logger.exception(
+            "Could not load calibration file. "
+            "Using temperature=1.0"
+        )
+
+        return DEFAULT_TEMPERATURE
 
 # -------------------------------------------------------------------------
 # V2 preprocessing — EXACT evaluation preprocessing
@@ -230,11 +259,8 @@ def load_model() -> nn.Module:
 IMAGE_TRANSFORM = transforms.Compose(
     [
         transforms.Resize(256),
-
         transforms.CenterCrop(224),
-
         transforms.ToTensor(),
-
         transforms.Normalize(
             mean=[0.485, 0.456, 0.406],
             std=[0.229, 0.224, 0.225],
@@ -260,6 +286,7 @@ def preprocess_image(
 # DICOM conversion
 # -------------------------------------------------------------------------
 
+
 def load_dicom_as_pil(
     file_bytes: bytes,
 ) -> Image.Image:
@@ -268,10 +295,7 @@ def load_dicom_as_pil(
 
         raise HTTPException(
             status_code=400,
-            detail=(
-                "DICOM support is unavailable. "
-                "Install pydicom."
-            ),
+            detail=("DICOM support is unavailable. " "Install pydicom."),
         )
 
     try:
@@ -281,9 +305,7 @@ def load_dicom_as_pil(
             force=True,
         )
 
-        pixels = ds.pixel_array.astype(
-            np.float32
-        )
+        pixels = ds.pixel_array.astype(np.float32)
 
         # Convert stored pixels → Hounsfield Units
         slope = float(
@@ -302,10 +324,7 @@ def load_dicom_as_pil(
             )
         )
 
-        hu = (
-            pixels * slope
-            + intercept
-        )
+        hu = pixels * slope + intercept
 
         # Standard lung window
         center = -600.0
@@ -320,21 +339,13 @@ def load_dicom_as_pil(
             high,
         )
 
-        image = (
-            (hu - low)
-            / (high - low)
-            * 255.0
-        ).astype(np.uint8)
+        image = ((hu - low) / (high - low) * 255.0).astype(np.uint8)
 
-        return Image.fromarray(
-            image
-        ).convert("RGB")
+        return Image.fromarray(image).convert("RGB")
 
     except Exception as exc:
 
-        logger.exception(
-            "Could not process DICOM"
-        )
+        logger.exception("Could not process DICOM")
 
         raise HTTPException(
             status_code=422,
@@ -346,6 +357,7 @@ def load_dicom_as_pil(
 # Response schemas
 # -------------------------------------------------------------------------
 
+
 class PredictionResult(BaseModel):
 
     prediction: str = Field(
@@ -355,10 +367,8 @@ class PredictionResult(BaseModel):
 
     confidence: float = Field(
         ...,
-        description=(
-            "Uncalibrated softmax score for the "
-            "predicted class."
-        ),
+        description=(        "Temperature-calibrated softmax confidence "
+        "for the predicted class."),
     )
 
     probabilities: Dict[str, float]
@@ -395,6 +405,10 @@ class ModelInfo(BaseModel):
 
     model: str
 
+    temperature: float
+
+    calibration_method: str
+
     version: str
 
     architecture: str
@@ -415,6 +429,7 @@ class ModelInfo(BaseModel):
 # -------------------------------------------------------------------------
 # Review flag
 # -------------------------------------------------------------------------
+
 
 def get_review_flag(
     prediction: str,
@@ -454,6 +469,7 @@ def get_review_flag(
 # Health endpoint
 # -------------------------------------------------------------------------
 
+
 @app.get(
     "/health",
     response_model=HealthStatus,
@@ -472,16 +488,10 @@ async def health_check():
             model_loaded = True
 
         except Exception:
-            logger.exception(
-                "Model health check failed"
-            )
+            logger.exception("Model health check failed")
 
     return HealthStatus(
-        status=(
-            "healthy"
-            if model_loaded
-            else "degraded"
-        ),
+        status=("healthy" if model_loaded else "degraded"),
         model_available=model_available,
         model_loaded=model_loaded,
         device=str(DEVICE),
@@ -492,6 +502,7 @@ async def health_check():
 # -------------------------------------------------------------------------
 # Model information
 # -------------------------------------------------------------------------
+
 
 @app.get(
     "/model/info",
@@ -519,23 +530,22 @@ async def model_info():
         architecture="EfficientNet-B4",
         classes=CLASS_NAMES,
         image_size=IMAGE_SIZE,
-        checkpoint_epoch=checkpoint.get(
-            "epoch"
-        ),
-        validation_macro_f1=checkpoint.get(
-            "best_val_macro_f1"
-        ),
+        checkpoint_epoch=checkpoint.get("epoch"),
+        validation_macro_f1=checkpoint.get("best_val_macro_f1"),
         decision_rule="softmax argmax",
         clinical_status=(
             "Research / decision-support prototype; "
             "not independently clinically validated."
         ),
+        temperature=load_temperature(),
+        calibration_method="Temperature scaling (post-hoc)",
     )
 
 
 # -------------------------------------------------------------------------
 # Prediction
 # -------------------------------------------------------------------------
+
 
 @app.post(
     "/predict",
@@ -545,9 +555,7 @@ async def model_info():
 async def predict(
     file: UploadFile = File(
         ...,
-        description=(
-            "Lung CT image: PNG/JPEG/TIFF/DICOM"
-        ),
+        description=("Lung CT image: PNG/JPEG/TIFF/DICOM"),
     ),
 ):
 
@@ -571,23 +579,17 @@ async def predict(
 
     start = time.perf_counter()
 
-    filename = (
-        file.filename or ""
-    ).lower()
+    filename = (file.filename or "").lower()
 
     try:
 
         if filename.endswith(".dcm"):
 
-            image = load_dicom_as_pil(
-                file_bytes
-            )
+            image = load_dicom_as_pil(file_bytes)
 
         else:
 
-            image = Image.open(
-                io.BytesIO(file_bytes)
-            )
+            image = Image.open(io.BytesIO(file_bytes))
 
             image.load()
 
@@ -604,39 +606,37 @@ async def predict(
             detail="Unsupported or invalid image file.",
         )
 
-
     # ---------------------------------------------------------
     # Inference
     # ---------------------------------------------------------
 
     try:
 
-        tensor = preprocess_image(
-            image
-        )
+        tensor = preprocess_image(image)
+
+        temperature = load_temperature()
 
         with torch.inference_mode():
 
-            logits = model(
-                tensor
+            logits = model(tensor)
+
+            calibrated_logits = (
+                logits / temperature
             )
 
             probabilities = F.softmax(
-                logits,
+                calibrated_logits,
                 dim=1,
             )[0]
 
     except Exception:
 
-        logger.exception(
-            "Model inference failed"
-        )
+        logger.exception("Model inference failed")
 
         raise HTTPException(
             status_code=500,
             detail="Model inference failed.",
         )
-
 
     # ---------------------------------------------------------
     # Decision rule
@@ -646,44 +646,23 @@ async def predict(
     # No malignant threshold override.
     # ---------------------------------------------------------
 
-    predicted_idx = int(
-        probabilities.argmax().item()
-    )
+    predicted_idx = int(probabilities.argmax().item())
 
-    prediction = CLASS_NAMES[
-        predicted_idx
-    ]
+    prediction = CLASS_NAMES[predicted_idx]
 
-    confidence = float(
-        probabilities[
-            predicted_idx
-        ].item()
-    )
+    confidence = float(probabilities[predicted_idx].item())
 
     probability_dict = {
-
         class_name: round(
             float(probabilities[i].item()),
             4,
         )
-
-        for i, class_name
-        in enumerate(CLASS_NAMES)
+        for i, class_name in enumerate(CLASS_NAMES)
     }
 
+    review_flag, recommendation = get_review_flag(prediction)
 
-    review_flag, recommendation = (
-        get_review_flag(
-            prediction
-        )
-    )
-
-
-    elapsed_ms = (
-        time.perf_counter()
-        - start
-    ) * 1000
-
+    elapsed_ms = (time.perf_counter() - start) * 1000
 
     logger.info(
         "Prediction=%s score=%.4f time=%.1fms",
@@ -691,7 +670,6 @@ async def predict(
         confidence,
         elapsed_ms,
     )
-
 
     return PredictionResult(
         prediction=prediction,
@@ -713,6 +691,7 @@ async def predict(
 # -------------------------------------------------------------------------
 # Grad-CAM explanation
 # -------------------------------------------------------------------------
+
 
 @app.post(
     "/explain",
@@ -746,9 +725,7 @@ async def explain(
         if filename.endswith(".dcm"):
             image = load_dicom_as_pil(file_bytes)
         else:
-            image = Image.open(
-                io.BytesIO(file_bytes)
-            ).convert("RGB")
+            image = Image.open(io.BytesIO(file_bytes)).convert("RGB")
 
     except HTTPException:
         raise
@@ -762,23 +739,25 @@ async def explain(
     tensor = preprocess_image(image)
 
     # Prediction
+    temperature = load_temperature()
+
     with torch.inference_mode():
         logits = model(tensor)
 
+        calibrated_logits = (
+            logits / temperature
+        )
+
         probabilities = F.softmax(
-            logits,
+            calibrated_logits,
             dim=1,
         )[0]
 
-    predicted_idx = int(
-        probabilities.argmax().item()
-    )
+    predicted_idx = int(probabilities.argmax().item())
 
     prediction = CLASS_NAMES[predicted_idx]
 
-    confidence = float(
-        probabilities[predicted_idx].item()
-    )
+    confidence = float(probabilities[predicted_idx].item())
 
     # Grad-CAM
     target_layer = model.features[-1]
@@ -827,6 +806,7 @@ async def explain(
 # Dedicated DICOM endpoint
 # -------------------------------------------------------------------------
 
+
 @app.post(
     "/predict/dicom",
     response_model=PredictionResult,
@@ -839,9 +819,7 @@ async def predict_dicom(
     ),
 ):
 
-    return await predict(
-        file=file
-    )
+    return await predict(file=file)
 
 
 # -------------------------------------------------------------------------
