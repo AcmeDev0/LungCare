@@ -10,8 +10,6 @@ const CLASS_NAMES = [
   "malignant",
   "normal",
 ];
-const [explanationAvailable, setExplanationAvailable] =
-  useState(true);
 
 function App() {
   const [file, setFile] = useState(null);
@@ -24,6 +22,8 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [apiStatus, setApiStatus] = useState("checking");
   const [error, setError] = useState("");
+  const [explanationAvailable, setExplanationAvailable] =
+    useState(true);
 
   useEffect(() => {
     checkSystem();
