@@ -10,6 +10,8 @@ const CLASS_NAMES = [
   "malignant",
   "normal",
 ];
+const [explanationAvailable, setExplanationAvailable] =
+  useState(true);
 
 function App() {
   const [file, setFile] = useState(null);
@@ -166,29 +168,35 @@ function App() {
         file
       );
 
-      const explainResponse =
-        await fetch(
-          `${API_URL}/explain`,
-          {
-            method: "POST",
-            body: explainForm,
-          }
-        );
+      try {
+        const explainResponse =
+          await fetch(
+            `${API_URL}/explain`,
+            {
+              method: "POST",
+              body: explainForm,
+            }
+          );
 
-      if (!explainResponse.ok) {
-        throw new Error(
-          "Grad-CAM generation failed."
-        );
+        if (explainResponse.ok) {
+          const imageBlob =
+            await explainResponse.blob();
+
+          setGradcamUrl(
+            URL.createObjectURL(
+              imageBlob
+            )
+          );
+
+          setExplanationAvailable(true);
+        } else {
+          setGradcamUrl(null);
+          setExplanationAvailable(false);
+        }
+      } catch {
+        setGradcamUrl(null);
+        setExplanationAvailable(false);
       }
-
-      const imageBlob =
-        await explainResponse.blob();
-
-      setGradcamUrl(
-        URL.createObjectURL(
-          imageBlob
-        )
-      );
     } catch (err) {
       console.error(err);
 
@@ -448,12 +456,26 @@ function App() {
                     <div className="image-frame">
                       <img
                         src={gradcamUrl}
-                        alt="Grad-CAM"
+                        alt="Grad-CAM explanation"
                       />
+                    </div>
+                  ) : explanationAvailable ? (
+                    <div className="dicom-placeholder">
+                      Generating explanation...
                     </div>
                   ) : (
                     <div className="dicom-placeholder">
-                      Generating explanation...
+                      <div>
+                        <strong>
+                          Explainability unavailable
+                        </strong>
+
+                        <p>
+                          Grad-CAM is currently available
+                          in the PyTorch research runtime
+                          but not in the cloud ONNX runtime.
+                        </p>
+                      </div>
                     </div>
                   )}
 
