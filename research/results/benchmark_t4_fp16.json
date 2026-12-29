@@ -1,0 +1,57 @@
+{
+  "utc": "2026-12-29T07:48:53.277679+00:00",
+  "device": "cuda",
+  "hardware_name": "Tesla T4",
+  "torch_version": "2.14.1+cu130",
+  "python_version": "3.13.18",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "warmup": 10,
+  "repeats": 50,
+  "models": [
+    {
+      "model": "compact3d",
+      "parameters": {
+        "total_parameters": 654938,
+        "trainable_parameters": 654938
+      },
+      "input_shape": [1, 1, 64, 64, 64],
+      "throughput_batch_size": 16,
+      "precision": "amp_fp16",
+      "batch1_latency_ms_median": 2.426,
+      "batch1_latency_ms_p95": 2.498,
+      "throughput_candidates_per_sec": 972.24,
+      "peak_gpu_memory_mb": 419.64,
+      "timing_boundary": "model_only_excludes_patch_io_and_resampling"
+    },
+    {
+      "model": "depthwise3d",
+      "parameters": {
+        "total_parameters": 53858,
+        "trainable_parameters": 53858
+      },
+      "input_shape": [1, 1, 64, 64, 64],
+      "throughput_batch_size": 16,
+      "precision": "amp_fp16",
+      "batch1_latency_ms_median": 1.481,
+      "batch1_latency_ms_p95": 2.375,
+      "throughput_candidates_per_sec": 8719.01,
+      "peak_gpu_memory_mb": 97.35,
+      "timing_boundary": "model_only_excludes_patch_io_and_resampling"
+    },
+    {
+      "model": "resnet3d18",
+      "parameters": {
+        "total_parameters": 33161026,
+        "trainable_parameters": 33161026
+      },
+      "input_shape": [1, 1, 64, 64, 64],
+      "throughput_batch_size": 16,
+      "precision": "amp_fp16",
+      "batch1_latency_ms_median": 4.041,
+      "batch1_latency_ms_p95": 5.363,
+      "throughput_candidates_per_sec": 1068.58,
+      "peak_gpu_memory_mb": 288.57,
+      "timing_boundary": "model_only_excludes_patch_io_and_resampling"
+    }
+  ]
+}

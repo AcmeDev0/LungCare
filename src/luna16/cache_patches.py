@@ -15,8 +15,30 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
-from .metadata import discover_scans, read_candidates
+from .metadata import _read_mhd, discover_scans, read_candidates
 from .preprocessing import FROZEN_SPEC, extract_candidate_patch, patch_cache_key
+
+
+def _discover_selected_scans(data_root: Path, allowed_subsets: set[str]):
+    """Read only the explicitly requested subset folders (for low-disk streaming)."""
+    root = data_root.resolve()
+    scans = {}
+    for subset in sorted(allowed_subsets):
+        subset_path = root / subset
+        if not subset_path.is_dir():
+            raise FileNotFoundError(f"Requested subset directory not found: {subset_path}")
+        headers = sorted(
+            (p for p in subset_path.iterdir() if p.suffix.lower() == ".mhd"),
+            key=lambda p: p.name.casefold(),
+        )
+        if not headers:
+            raise FileNotFoundError(f"No MetaImage headers found in {subset_path}")
+        for header in headers:
+            scan = _read_mhd(header, root)
+            if scan.seriesuid in scans:
+                raise ValueError(f"Scan {scan.seriesuid!r} appears in multiple subsets.")
+            scans[scan.seriesuid] = scan
+    return scans
 
 
 def _sha256_file(path: Path) -> str:
@@ -70,6 +92,14 @@ def main(argv: list[str] | None = None) -> int:
             "development runs. Do NOT use when reporting full unbiased evaluation."
         ),
     )
+    parser.add_argument(
+        "--allow-partial-subsets",
+        action="store_true",
+        help=(
+            "Permit running when only the subsets listed in --subsets exist on disk "
+            "(useful for low-disk streaming: cache one subset, delete raw volume, repeat)."
+        ),
+    )
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args(argv)
 
@@ -77,13 +107,21 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--candidate-csv must point to candidates_V2.csv.")
 
     allowed_subsets = _parse_subsets(args.subsets)
+    if args.allow_partial_subsets and not allowed_subsets:
+        parser.error("--allow-partial-subsets requires --subsets (e.g. --subsets 0).")
     rows, csv_sha = read_candidates(args.candidate_csv)
-    scans = discover_scans(args.data_root)
+    scans = (
+        _discover_selected_scans(args.data_root, allowed_subsets)
+        if args.allow_partial_subsets and allowed_subsets is not None
+        else discover_scans(args.data_root)
+    )
 
     by_scan: dict[str, list[dict[str, str]]] = defaultdict(list)
     for row in rows:
         uid = row["seriesuid"].strip()
         if uid not in scans:
+            if args.allow_partial_subsets:
+                continue
             raise ValueError(f"Candidate row {row['_source_row']} references unknown scan {uid!r}.")
         scan = scans[uid]
         if allowed_subsets is not None and scan.subset not in allowed_subsets:
