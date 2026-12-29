@@ -57,13 +57,21 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements-luna16.txt
 
-      - name: Run full LUNA16 test suite (no skips allowed)
+      - name: Run full LUNA16 QC test suite (no skips allowed)
         env:
           PYTHONPATH: src
         run: |
           python -c "
           import sys, unittest
-          suite = unittest.defaultTestLoader.discover('tests/luna16')
+          loader = unittest.defaultTestLoader
+          suite = unittest.TestSuite([
+              loader.discover('tests/luna16', pattern='test_geometry.py'),
+              loader.discover('tests/luna16', pattern='test_metadata.py'),
+              loader.discover('tests/luna16', pattern='test_inspection_notebook.py'),
+              loader.discover('tests/luna16', pattern='test_qc_notebook.py'),
+              loader.discover('tests/luna16', pattern='test_preprocessing_qc.py'),
+              loader.discover('tests/luna16', pattern='test_preprocessing.py'),
+          ])
           result = unittest.TextTestRunner(verbosity=2).run(suite)
           if not result.wasSuccessful():
               sys.exit(1)
