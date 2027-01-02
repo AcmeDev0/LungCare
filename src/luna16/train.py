@@ -24,6 +24,8 @@ import numpy as np
 
 from .datasets import (
     build_patch_cache_dataset,
+    require_study_manifest,
+    cap_training_negatives,
     load_candidate_manifest,
     make_balanced_sampler,
     make_outer_fold_records,
@@ -112,6 +114,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--weight-decay", type=float, default=1e-4)
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--pilot", action="store_true", help="Explicit engineering-only sampled experiment.")
+    parser.add_argument("--max-train-negatives-per-scan", type=int, default=None)
+    parser.add_argument("--require-gpu", action="store_true")
     parser.add_argument("--bootstrap-replicates", type=int, default=1000)
     parser.add_argument("--target-selective-conf", type=float, default=0.80)
     args = parser.parse_args(argv)
@@ -119,13 +124,18 @@ def main(argv: list[str] | None = None) -> int:
     seed_everything(args.seed + args.outer_fold)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
+    if args.require_gpu and device.type != "cuda":
+        raise RuntimeError("GPU runtime required; select T4 GPU in Colab.")
     records = load_candidate_manifest(args.manifest_csv)
+    manifest_info = require_study_manifest(args.manifest_csv, records, pilot=args.pilot)
     train_rec, val_rec, test_rec = make_outer_fold_records(
         records,
         outer_fold=args.outer_fold,
         val_fraction=args.val_fraction,
-        seed=args.seed,
+        seed=args.seed, pilot=args.pilot,
     )
+    original_train_size = len(train_rec)
+    train_rec = cap_training_negatives(train_rec, args.max_train_negatives_per_scan, args.seed + args.outer_fold)
 
     train_ds = build_patch_cache_dataset(train_rec, args.cache_dir)
     val_ds = build_patch_cache_dataset(val_rec, args.cache_dir)
@@ -155,6 +165,13 @@ def main(argv: list[str] | None = None) -> int:
     args.output_dir.mkdir(parents=True, exist_ok=True)
     ckpt_path = args.output_dir / f"{args.model}_fold{args.outer_fold}_weights.pt"
 
+    split_path = args.output_dir / "split.json"
+    split_path.write_text(json.dumps({
+        part: {"scans": sorted({r["seriesuid"] for r in group}), "candidates": len(group),
+               "positives": sum(r["label"] for r in group)}
+        for part, group in (("train", train_rec), ("validation", val_rec), ("test", test_rec))
+    }, indent=2))
+    history = []
     best_val_auprc = -1.0
     best_epoch = 0
     patience_left = args.patience
@@ -162,6 +179,8 @@ def main(argv: list[str] | None = None) -> int:
 
     for epoch in range(1, args.epochs + 1):
         model.train()
+        total_loss = 0.0
+        steps = 0
         for patches, labels, _, _ in train_loader:
             patches = patches.to(device, non_blocking=True)
             labels = labels.to(device, non_blocking=True)
@@ -172,10 +191,15 @@ def main(argv: list[str] | None = None) -> int:
             scaler.scale(loss).backward()
             scaler.step(optimizer)
             scaler.update()
+            total_loss += float(loss.detach().item())
+            steps += 1
 
         val_logits, val_labels, _, _ = _collect_outputs(model, val_loader, device)
         val_probs = softmax_probs_pos(val_logits, temperature=1.0)
         val_auprc = float(average_precision_score(val_labels, val_probs))
+        history.append({"epoch": epoch, "train_loss": total_loss / steps, "validation_ap": val_auprc})
+        (args.output_dir / "history.json").write_text(json.dumps(history, indent=2))
+        print(f"Epoch {epoch}/{args.epochs}: train loss={total_loss / steps:.4f}, validation AP={val_auprc:.4f}", flush=True)
         if val_auprc > best_val_auprc:
             best_val_auprc = val_auprc
             best_epoch = epoch
@@ -238,6 +262,12 @@ def main(argv: list[str] | None = None) -> int:
         "python": python_version(),
         "device": str(device),
         "model": args.model,
+        "mode": "engineering_pilot" if args.pilot else "full_study",
+        "manifest_provenance": manifest_info,
+        "train_candidates_before_cap": original_train_size,
+        "training_config": {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
+        "gpu": torch.cuda.get_device_name(0) if pin else None,
+        "torch_version": torch.__version__,
         "parameters": param_counts,
         "outer_fold": args.outer_fold,
         "seed": args.seed,
@@ -256,7 +286,8 @@ def main(argv: list[str] | None = None) -> int:
         "outer_test_selective_prediction": selective,
         "disclaimer": (
             "LUNA16 candidate classification only (not cancer diagnosis, "
-            "not nodule detection, and not an official LUNA16 FROC/CPM score)."
+            "not nodule detection, and not an official LUNA16 FROC/CPM score). " +
+            ("Sampled pilot; test prevalence altered, not publication-grade." if args.pilot else "Full-study manifest.")
         ),
     }
     metrics_path = args.output_dir / f"metrics_{args.model}_fold{args.outer_fold}.json"

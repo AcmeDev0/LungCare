@@ -1,12 +1,6 @@
-# Minimal dependencies for the isolated LUNA16 3D research track (Track B).
-# Deliberately decoupled from the legacy 2D FastAPI/ONNX prototype.
-# Tested against Python 3.11 (see docs/decisions/004-preprocessing-qc-before-freeze.md).
-
+# Standalone 3D research environment. Use Colab's installed CUDA-enabled torch.
 numpy>=1.26,<3
 pandas>=2.2,<4
 SimpleITK>=2.4,<3
 matplotlib>=3.8,<4
-
-# Optional: uncomment in Colab / GPU training environments once preprocessing is frozen.
-# torch>=2.1
-# scikit-learn>=1.4
+scikit-learn>=1.4,<2

@@ -73,7 +73,7 @@ def selective_risk(
     y_true: np.ndarray,
     prob_pos: np.ndarray,
     min_confidence: float,
-) -> dict[str, float]:
+) -> dict[str, float | int | None]:
     """Compute retained coverage and error rate for confidence >= min_confidence.
 
     Abstention is strictly a research selective-prediction output, not a clinical referral.
@@ -84,7 +84,7 @@ def selective_risk(
     keep = conf >= float(min_confidence)
     coverage = float(keep.mean())
     if not np.any(keep):
-        return {"min_confidence": float(min_confidence), "coverage": 0.0, "risk": 0.0, "retained": 0}
+        return {"min_confidence": float(min_confidence), "coverage": 0.0, "risk": None, "retained": 0}
     pred = (p[keep] >= 0.5).astype(np.int64)
     risk = float(np.mean(pred != y[keep]))
     return {

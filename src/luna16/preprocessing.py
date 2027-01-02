@@ -94,13 +94,14 @@ def patch_cache_key(
     raw_sha256: str,
     source_row: int,
     spec: PreprocessingSpec = FROZEN_SPEC,
+    *, source_identity: str = "",
 ) -> str:
     """Deterministic cache key tying a patch to source bytes, row ID, and spec."""
     if not raw_sha256 or not isinstance(raw_sha256, str):
         raise ValueError("raw_sha256 must be a non-empty string.")
     if type(source_row) is not int or source_row < 2:
         raise ValueError("source_row must be an integer >= 2.")
-    token = f"{spec.version}|{spec.digest}|{raw_sha256}|{source_row}"
+    token = f"{spec.version}|{spec.digest}|{raw_sha256}|{source_row}|{source_identity}"
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 

@@ -1,81 +1,27 @@
 name: LUNA16 Research CI
-
 on:
   push:
-    paths:
-      - "src/luna16/**"
-      - "tests/luna16/**"
-      - "notebooks/luna16_*"
-      - "requirements-luna16.txt"
-      - ".github/workflows/luna16-ci.yml"
+    paths: ["src/luna16/**", "tests/luna16/**", "notebooks/luna16_*", "requirements-luna16.txt", ".github/workflows/luna16-ci.yml"]
   pull_request:
-    paths:
-      - "src/luna16/**"
-      - "tests/luna16/**"
-      - "notebooks/luna16_*"
-      - "requirements-luna16.txt"
-      - ".github/workflows/luna16-ci.yml"
+    paths: ["src/luna16/**", "tests/luna16/**", "notebooks/luna16_*", "requirements-luna16.txt", ".github/workflows/luna16-ci.yml"]
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
-  stdlib-and-notebook-tests:
-    name: Stdlib & Notebook Sync Tests
+  research-tests:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Run LUNA16 unit and notebook snapshot tests
-        env:
-          PYTHONPATH: src
-        run: python -m unittest discover -s tests/luna16 -v
-
-  qc-numerical-integration:
-    name: Preprocessing QC Numerical & Synthetic Tests
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
           cache-dependency-path: requirements-luna16.txt
-
-      - name: Install LUNA16 QC dependencies
-        run: |
-          python -m pip install --upgrade pip
+      - run: |
           python -m pip install -r requirements-luna16.txt
-
-      - name: Run full LUNA16 QC test suite (no skips allowed)
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Run complete suite with no skipped tests
         env:
           PYTHONPATH: src
         run: |
-          python -c "
-          import sys, unittest
-          loader = unittest.defaultTestLoader
-          suite = unittest.TestSuite([
-              loader.discover('tests/luna16', pattern='test_geometry.py'),
-              loader.discover('tests/luna16', pattern='test_metadata.py'),
-              loader.discover('tests/luna16', pattern='test_inspection_notebook.py'),
-              loader.discover('tests/luna16', pattern='test_qc_notebook.py'),
-              loader.discover('tests/luna16', pattern='test_preprocessing_qc.py'),
-              loader.discover('tests/luna16', pattern='test_preprocessing.py'),
-          ])
-          result = unittest.TextTestRunner(verbosity=2).run(suite)
-          if not result.wasSuccessful():
-              sys.exit(1)
-          if result.skipped:
-              print('ERROR: Unexpected skipped tests:', result.skipped)
-              sys.exit(1)
-          "
+          python -c "import sys, unittest; r = unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.discover('tests/luna16')); sys.exit(0 if r.wasSuccessful() and not r.skipped else 1)"

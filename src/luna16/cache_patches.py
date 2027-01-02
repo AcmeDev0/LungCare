@@ -69,6 +69,7 @@ def _parse_subsets(value: str | None) -> set[str] | None:
 def main(argv: list[str] | None = None) -> int:
     import numpy as np
     import SimpleITK as sitk
+    sitk.ProcessObject.SetGlobalDefaultNumberOfThreads(2)
 
     parser = argparse.ArgumentParser(
         description="Build a resumable LUNA16 3D patch cache using frozen Decision 005 spec."
@@ -101,8 +102,11 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--pilot", action="store_true", help="Explicit sampled engineering pilot only.")
     args = parser.parse_args(argv)
 
+    if args.max_negatives_per_scan is not None and (not args.pilot or args.max_negatives_per_scan < 1):
+        parser.error("Global negative capping requires explicit --pilot and a positive cap.")
     if args.candidate_csv.name != "candidates_V2.csv":
         parser.error("--candidate-csv must point to candidates_V2.csv.")
 
@@ -158,9 +162,13 @@ def main(argv: list[str] | None = None) -> int:
         for row in scan_rows:
             source_row = int(row["_source_row"])
             label = int(row["class"])
-            key = patch_cache_key(raw_sha, source_row, spec=FROZEN_SPEC)
+            key = patch_cache_key(raw_sha, source_row, spec=FROZEN_SPEC,
+                                  source_identity=f"{csv_sha}|{scan.mhd_sha256}|{uid}|{row['coordX']}|{row['coordY']}|{row['coordZ']}")
             dest = args.cache_dir / key[:2] / f"{key}.npy"
             if dest.is_file():
+                existing = np.load(dest, allow_pickle=False, mmap_mode="r")
+                if existing.shape != (1, 64, 64, 64) or existing.dtype != np.float32 or not np.isfinite(existing).all():
+                    raise ValueError(f"Invalid cached patch: {dest}")
                 reused += 1
             else:
                 if image is None:
@@ -192,7 +200,8 @@ def main(argv: list[str] | None = None) -> int:
                 flush=True,
             )
 
-    with args.manifest_out.open("w", encoding="utf-8", newline="") as handle:
+    temp_manifest = args.manifest_out.with_suffix(".tmp.csv")
+    with temp_manifest.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(
             handle,
             fieldnames=[
@@ -208,7 +217,12 @@ def main(argv: list[str] | None = None) -> int:
         writer.writeheader()
         writer.writerows(manifest_rows)
 
+    temp_manifest.replace(args.manifest_out)
     summary = {
+        "pilot": args.pilot,
+        "subsets": sorted({r["subset"] for r in manifest_rows}),
+        "manifest_sha256": _sha256_file(args.manifest_out),
+        "candidate_count": len(rows),
         "candidate_csv_sha256": csv_sha,
         "preprocessing_version": FROZEN_SPEC.version,
         "preprocessing_spec_sha256": FROZEN_SPEC.digest,

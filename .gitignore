@@ -88,3 +88,12 @@ frontend/dist/
 # Temporary
 *.tmp
 *.temp
+# Sprint 02: research data, checkpoints, private runs and caches stay off Git.
+*.raw
+*.mhd
+*.npy
+*.npz
+*.zip.part
+lungcare_work/
+lungcare_luna16_runs/
+luna16_patch_cache*/

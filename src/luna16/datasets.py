@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import json
 from pathlib import Path
 from typing import Any
 
@@ -36,7 +37,7 @@ def split_scan_ids(
 
 def load_candidate_manifest(manifest_csv: Path) -> list[dict[str, Any]]:
     """Load and validate a candidate manifest CSV produced by the audit/QC stage."""
-    required = {"source_row", "seriesuid", "subset", "class", "raw_sha256"}
+    required = {"source_row", "seriesuid", "subset", "class", "raw_sha256", "cache_key"}
     rows: list[dict[str, Any]] = []
     with Path(manifest_csv).open("r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
@@ -61,6 +62,8 @@ def load_candidate_manifest(manifest_csv: Path) -> list[dict[str, Any]]:
             subset = str(raw["subset"]).strip()
             if subset.isdigit():
                 subset = f"subset{int(subset)}"
+            if subset not in {f"subset{i}" for i in range(10)}:
+                raise ValueError(f"Invalid subset: {subset!r}.")
             uid = str(raw["seriesuid"]).strip()
             if not uid:
                 raise ValueError(f"Empty seriesuid for source_row {source_row}.")
@@ -74,6 +77,7 @@ def load_candidate_manifest(manifest_csv: Path) -> list[dict[str, Any]]:
                     "subset": subset,
                     "label": label,
                     "raw_sha256": raw_sha,
+                    "cache_key": str(raw["cache_key"]).strip(),
                 }
             )
     if not rows:
@@ -81,11 +85,48 @@ def load_candidate_manifest(manifest_csv: Path) -> list[dict[str, Any]]:
     return rows
 
 
+def require_study_manifest(path: Path, records: list[dict], *, pilot: bool) -> dict:
+    """Require an audited preparation sidecar; fail closed for an incomplete study."""
+    meta = json.loads(path.with_suffix(".summary.json").read_text())
+    if meta.get("manifest_sha256") != hashlib.sha256(path.read_bytes()).hexdigest():
+        raise ValueError("Manifest SHA-256 mismatch.")
+    if meta.get("manifest_rows") != len(records):
+        raise ValueError("Manifest count mismatch.")
+    if meta.get("pilot") is not pilot:
+        raise ValueError("Manifest mode does not match --pilot.")
+    subsets = {r["subset"] for r in records}
+    if sorted(subsets) != sorted(meta.get("subsets", [])):
+        raise ValueError("Manifest subset coverage mismatch.")
+    if not pilot and (subsets != {f"subset{i}" for i in range(10)}
+                      or meta.get("max_negatives_per_scan") is not None
+                      or meta.get("candidate_count") != len(records)):
+        raise ValueError("Full-study mode requires all ten subsets and every eligible candidate.")
+    return meta
+
+
+def cap_training_negatives(records: list[dict], limit: int | None, seed: int) -> list[dict]:
+    """Apply only AFTER splitting. Validation and test populations stay unchanged."""
+    if limit is None:
+        return records
+    if limit < 1:
+        raise ValueError("Training negative cap must be positive.")
+    by_scan = {}
+    positives = []
+    for row in records:
+        if row["label"] == 1:
+            positives.append(row)
+        else:
+            by_scan.setdefault(row["seriesuid"], []).append(row)
+    return positives + [r for uid, items in sorted(by_scan.items())
+                        for r in sorted(items, key=lambda r: _stable_rank(f"{uid}|{r['source_row']}", seed))[:limit]]
+
+
 def make_outer_fold_records(
     records: list[dict[str, Any]],
     outer_fold: int,
     val_fraction: float = 0.15,
     seed: int = 42,
+    *, pilot: bool = False,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     """Partition candidates by official outer subset and scan-grouped inner split.
 
@@ -96,6 +137,17 @@ def make_outer_fold_records(
     """
     if not 0 <= outer_fold <= 9:
         raise ValueError("outer_fold must be an integer between 0 and 9.")
+    subsets = {r["subset"] for r in records}
+    if not subsets <= {f"subset{i}" for i in range(10)} or len(subsets) < 2:
+        raise ValueError("At least two valid official subsets are required.")
+    if not pilot and subsets != {f"subset{i}" for i in range(10)}:
+        raise ValueError("Full study requires all ten official subsets; use explicit pilot mode.")
+    scan_subsets = {}
+    for row in records:
+        uid, subset = row["seriesuid"], row["subset"]
+        if uid in scan_subsets and scan_subsets[uid] != subset:
+            raise ValueError("Scan assigned to multiple subsets.")
+        scan_subsets[uid] = subset
     target_subset = f"subset{outer_fold}"
 
     test_records = [r for r in records if r["subset"] == target_subset]
@@ -138,7 +190,6 @@ def build_patch_cache_dataset(
     import torch
     from torch.utils.data import Dataset
 
-    from .preprocessing import patch_cache_key
 
     root = Path(cache_dir).resolve()
 
@@ -151,7 +202,9 @@ def build_patch_cache_dataset(
 
         def __getitem__(self, index: int):
             rec = self.records[index]
-            key = patch_cache_key(rec["raw_sha256"], int(rec["source_row"]))
+            key = rec["cache_key"]
+            if len(key) != 64 or any(c not in "0123456789abcdef" for c in key):
+                raise ValueError("Invalid cache key.")
             path = root / key[:2] / f"{key}.npy"
             if not path.is_file():
                 raise FileNotFoundError(

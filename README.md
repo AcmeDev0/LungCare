@@ -124,3 +124,9 @@ Raw CT archives, volumes, candidate CSVs, and checkpoints are stored outside Git
 ## License & Citation
 
 This repository is shared for academic research and portfolio review. No formal license file or peer-reviewed publication citation is assigned yet; please check back or contact the author before reusing code or referencing results.
+
+## Sprint 02 — LUNA16 training
+
+Open [the Sprint 02 Colab notebook](https://colab.research.google.com/github/AcmeDev0/LungCare/blob/sprint-02-training/notebooks/luna16_train_fold.ipynb) and select **T4 GPU**. Run all cells. It tests the pipeline, verifies/reuses candidate/subset ZIPs, streams two subsets into local cache and saves a timestamped engineering pilot into `MyDrive/lungcare_luna16_runs`.
+
+The pilot is sampled and **not a full LUNA16 benchmark**. Full-study mode requires all ten subsets and unfiltered validation/test candidates; the full float32 cache is too large for free Colab. See [Decision 006](docs/decisions/006-sprint02-training-stabilization.md). The existing clinical-style 2D demo is unchanged and isn't clinical-grade.
